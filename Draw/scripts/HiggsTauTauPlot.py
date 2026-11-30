@@ -69,6 +69,9 @@ systematic_options = [
     ["Tau_EnergyScale_PNet_TSCALE", "Tau Energy Scale systematic for genuine taus"],
     ["Tau_EnergyScale_PNet_ESCALE", "Tau Energy Scale systematic for genuine electrons misidentified as taus"],
     ["Tau_EnergyScale_PNet_MUSCALE", "Tau Energy Scale systematic for genuine muons misidentified as taus"],
+    ["Tau_EnergyScale_forTauIDSFs_PNet_TSCALE", "Tau ID SF templates: energy scale of genuine taus, per PNet DM (nominal TES = 1)"],
+    ["Tau_EnergyScale_forTauIDSFs_PNet_MUSCALE", "Tau ID SF templates: energy scale of mu -> tau fakes, DM 0 and DM 1+2 (Drell-Yan)"],
+    ["Tau_EnergyScale_forTauIDSFs_PNet_JSCALE", "Tau ID SF templates: energy scale of jet -> tau fakes (W+jets)"],
     ['MET_Recoil', 'MET Recoil systematic'],
     ['Trigger', 'Trigger efficiency systematic'],
     ["Jet_EnergyScale_Total", "Jet Energy Scale Total systematic"],
@@ -389,6 +392,8 @@ elif args.channel == "mt":
     categories["DM2_tau_cp"] = f"decayMode_2==1 && decayModePNet_2 == 2 && pion_E_split_2 > {cut_Esplit}"
     categories["DM10_tau_cp"] = f"decayModePNet_2 == 10 && hasRefitSV_2"
     categories["DM11_tau_cp"] = f"decayModePNet_2 == 11 && hasRefitSV_2"
+    # all CP tau decay-mode selections, DM 11 included (unlike cp_inclusive, no lepton IP significance cut)
+    categories["tau_cp_inclusive"] = "(" + " || ".join(f"({categories[f'DM{dm}_tau_cp']})" for dm in (0, 1, 2, 10, 11)) + ")"
 
     # HPS DM separate categories (inclusive)
     categories["DM0_tau"] = "decayMode_2 == 0"
@@ -439,6 +444,8 @@ elif args.channel == "et":
     categories["DM2_tau_cp"] = f"decayMode_2==1 && decayModePNet_2 == 2 && pion_E_split_2 > {cut_Esplit}"
     categories["DM10_tau_cp"] = f"decayModePNet_2 == 10 && hasRefitSV_2"
     categories["DM11_tau_cp"] = f"decayModePNet_2 == 11 && hasRefitSV_2"
+    # all CP tau decay-mode selections, DM 11 included (unlike cp_inclusive, no lepton IP significance cut)
+    categories["tau_cp_inclusive"] = "(" + " || ".join(f"({categories[f'DM{dm}_tau_cp']})" for dm in (0, 1, 2, 10, 11)) + ")"
 
     # HPS DM separate categories (inclusive)
     categories["DM0_tau"] = "decayMode_2 == 0"

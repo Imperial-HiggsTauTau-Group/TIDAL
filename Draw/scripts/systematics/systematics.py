@@ -412,6 +412,40 @@ def generate_systematics_dict(specific_era='Run3_2022', specific_channel='mt', s
 
     # ----------------------------------------------------------------------------------------------------
 
+    # Tau energy scale variations of the tau ID SF / TES templates (HiggsDNA Tau_EnergyScale_forTauIDSFs_PNet: nominal
+    # TES = 1). Folder names: Tau_EnergyScale_forTauIDSFs_PNet_<kind>_<up|down>. HiggsDNA runs TSCALE for every MC
+    # sample, MUSCALE only for Drell-Yan and JSCALE only for W+jets, so the other nodes are skipped (no such folders).
+    # ----------------------------------------------------------------------------------------------------
+    if specific_systematic in ['Tau_EnergyScale_forTauIDSFs_PNet_TSCALE', 'Tau_EnergyScale_forTauIDSFs_PNet_MUSCALE',
+                               'Tau_EnergyScale_forTauIDSFs_PNet_JSCALE']:
+        prefix = 'Tau_EnergyScale_forTauIDSFs_PNet_'
+        if specific_systematic.endswith('_TSCALE'):
+            # genuine taus, one independent variation per PNet decay mode (+-1.5%)
+            # keys follow the TauSF harvest names (CMS_scale_t_<key>_<era>)
+            kinds = {'1prong': 'TSCALE_1PRONG', '1prong1pizero': 'TSCALE_1PRONG_1PI0', '1prong2pizero': 'TSCALE_1PRONG_2PI0',
+                     '3prong': 'TSCALE_3PRONG', '3prong1pizero': 'TSCALE_3PRONG_1PI0'}
+            nodes_to_skip = ['JetFakes', 'QCD']
+        elif specific_systematic.endswith('_MUSCALE'):
+            # mu -> tau fakes, DM 0 and DM 1+2 (+-1%); Drell-Yan only
+            # DM 1 and 2 share one variation, named as the DM 1 nuisance (CMS_scale_mu_1prong1pizero) in the TauSF harvest
+            kinds = {'1prong': 'MUSCALE_1PRONG', '1prong1pizero': 'MUSCALE_1PRONG_1PI0'}
+            nodes_to_skip = ['TT', 'TTT', 'TTL', 'TTJ', 'VV', 'VVT', 'VVL', 'VVJ', 'W', 'QCD', 'JetFakes', 'signal']
+        else:
+            # jet -> tau fakes, all decay modes together (+-3%); W+jets only
+            kinds = {'all': 'JSCALE'}
+            nodes_to_skip = ['ZTT', 'ZLL', 'ZL', 'ZJ', 'TT', 'TTT', 'TTL', 'TTJ', 'VV', 'VVT', 'VVL', 'VVJ', 'QCD', 'JetFakes', 'signal']
+        for name, kind in kinds.items():
+            scale_type = kind.split('_')[0]
+            for updown in ['up', 'down']:
+                systematic_name = 'syst_tau_escale_' + scale_type + '_' + name + '_' + updown
+                folder_name = prefix + kind + '_' + updown
+                if specific_name == '':
+                    histogram_name = '_syst_tau_escale_' + scale_type + '_' + name + updown.capitalize()
+                else:
+                    histogram_name = '_' + specific_name.replace("*group", name) + updown.capitalize()
+                if specific_channel in ["et", "mt", "tt"]:
+                    systematics[systematic_name] = (folder_name, histogram_name, 'weight_to_replace', nodes_to_skip, None, None)
+
     # Jet Energy Scale systematics
     # ----------------------------------------------------------------------------------------------------
     if specific_systematic == 'Jet_EnergyScale_Total':
