@@ -152,7 +152,7 @@ class HTT_Histogram:
             "down": "total_bkg_full_uncerts_down",
         }
         if self.channel == "tt":
-            if self.method in [3, 4, 6, 7]:
+            if self.method in [3, 4, 6, 7, 8]:
                 self.backgrounds = {
                                     "Jet$\\to\\tau_h$": {"nodes": ["JetFakes", "JetFakesSublead"], "color": "green"},
                                     "Z$\\to\\ell\\ell$": {"nodes": ["ZL"], "color": "lightblue"},
@@ -162,7 +162,7 @@ class HTT_Histogram:
             self.lep1 = "\\tau_1"
             self.lep2 = "\\tau_2"
         elif self.channel == "mt":
-            if self.method == 6:
+            if self.method in [6, 8]:
                 self.backgrounds = {
                                     "$t\\bar{t}$": {"nodes": ["TTT"], "color": "violet"},
                                     "Electroweak": {"nodes": ["VVT"], "color": "red"},
@@ -184,7 +184,7 @@ class HTT_Histogram:
             self.lep2 = "\\tau"
 
         elif self.channel == "et":
-            if self.method == 6:
+            if self.method in [6, 8]:
                 self.backgrounds = {
                                     "$t\\bar{t}$": {"nodes": ["TTT"], "color": "violet"},
                                     "Electroweak": {"nodes": ["VVT"], "color": "red"},

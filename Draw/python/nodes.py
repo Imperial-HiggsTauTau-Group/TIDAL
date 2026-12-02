@@ -289,7 +289,7 @@ def GenerateW(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={}, plo
   ana.nodes[nodename].AddNode(w_node)
 
 
-def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={}, systematic='', plot='', plot_unmodified='', wt='', sel='', cat_name='', categories={}, categories_unmodified={}, method=3, qcd_factor=1.0, get_os=True, flatten_y=False):
+def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={}, systematic='', plot='', plot_unmodified='', wt='', sel='', cat_name='', categories={}, categories_unmodified={}, method=3, qcd_factor=1.0, get_os=True, flatten_y=False, channel=''):
     shape_node = None
     if get_os:
         OSSS = "os"
@@ -313,7 +313,7 @@ def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={},
     else:
         syst_weight = 1.0
 
-    if method in [3,4,7]: # fake factor for tt channel are different
+    if method in [3,4,7] or (method == 8 and channel == 'tt'): # fake factor for tt channel are different
         
         if method in [3, 7]: # 3 = Flat fake factor method, 7 = Fake factor which produces SS closure
             ss_closure = True if method == 7 else False
@@ -347,6 +347,21 @@ def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={},
                 den_node,
                 add_weight=syst_weight,
                 ss_closure=ss_closure))
+
+        elif method == 8:  # ML (BDT) fake factor, tt version (mssm_datacards method 7)
+            # leading tau in the application region (fails the VSjet WP), weighted by the BDT fake factor
+            lead_branch = "BDT_FF_score_QCD_lead"
+            if systematic != "nominal" and "FF_syst:" in systematic:
+                lead_branch = systematic.replace("FF_syst:", "")
+            ff_weight_lead = f'(weight) * ({lead_branch})'
+            categories['qcd_ff_estimate'] = categories[cat_name]+'&&'+categories['tt_ff_AR']
+            categories_unmodified['qcd_ff_estimate'] = categories_unmodified[cat_name]+'&&'+categories_unmodified['tt_ff_AR']
+            ff_selection_lead = BuildCutString(ff_weight_lead, sel, categories['qcd_ff_estimate'], OSSS)
+            # MC to subtract: leading tau not a jet fake, subleading tau a jet fake (as on mssm_datacards)
+            mc_sel_lead = f"({sel}) && (genPartFlav_1 != 0) && (genPartFlav_2 == 0)" if sel else "(genPartFlav_1 != 0) && (genPartFlav_2 == 0)"
+            mc_bkg_node_lead = GetSubtractNode(ana, '', plot, plot_unmodified, ff_weight_lead+sub_wt, mc_sel_lead, 'qcd_ff_estimate', categories, categories_unmodified, method, qcd_factor, get_os, samples_dict, gen_sels_dict, includeW=True)
+            data_node_lead = ana.SummedFactory('data_lead', samples_dict['data_samples'], plot_unmodified, ff_selection_lead)
+            ana.nodes[nodename].AddNode(Analysis.SubtractNode('JetFakes'+add_name, data_node_lead, mc_bkg_node_lead))
 
         elif method == 4:  # Full Fake Factor Method for tt channel
             if systematic == 'nominal' or 'sub_syst' in add_name or 'FF_syst:' not in systematic: ff_weight = f'(weight) * (w_FakeFactor_cmb)' # apply the nominal fake factor weight
@@ -426,6 +441,35 @@ def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={},
         
         weighted_jet_fake = Analysis.FF_Node("JetFakes"+add_name, qcd_ff_estimate, W_ff_estimate, Top_ff_estimate, frac_QCD, frac_W, frac_top, flatten_y=flatten_y)
         ana.nodes[nodename].AddNode(weighted_jet_fake)
+
+    if method == 8 and channel != 'tt': # ML (BDT) fake factor, mt/et version (mssm_datacards method 8)
+        ff_qcd_wt = '(weight) * (BDT_FF_score_QCD_sublead)'
+        ff_W_wt = '(weight) * (BDT_FF_score_Wjets_sublead)'
+        # ttbar: mssm_datacards uses ttbarMC * Wjets / WjetsMC, but 2024 has no ttbarMC/WjetsMC models, so the ratio
+        # ttbarMC/WjetsMC is taken as 1 and ttbar fakes get the W+jets fake factor
+        ff_top_wt = '(weight) * (BDT_FF_score_Wjets_sublead)'
+        if isinstance(systematic, str) and ("FF_syst:" in systematic):
+            ff_branch = systematic.split("FF_syst:", 1)[1].strip()
+            if "BDT_FF_score_QCD_" in ff_branch:
+                ff_qcd_wt = f"(weight) * ({ff_branch})"
+            elif "BDT_FF_score_Wjets_" in ff_branch:
+                ff_W_wt = f"(weight) * ({ff_branch})"
+                ff_top_wt = f"(weight) * ({ff_branch})"
+
+        categories['jetfake_estimate'] = categories[cat_name]+'&&'+categories['lt_ff_AR']
+        categories_unmodified['jetfake_estimate'] = categories_unmodified[cat_name]+'&&'+categories_unmodified['lt_ff_AR']
+        # fractions of QCD, W and top among the jet fakes in the application region
+        frac_QCD, frac_W, frac_top = GetFakeFractionNode(ana, '', plot, plot_unmodified, '(weight)'+sub_wt, sel, 'jetfake_estimate', categories, categories_unmodified, method, qcd_factor, get_os, samples_dict, gen_sels_dict)
+        ff_QCD_selection = BuildCutString(ff_qcd_wt, sel, categories['jetfake_estimate'], OSSS)
+        ff_W_selection = BuildCutString(ff_W_wt, sel, categories['jetfake_estimate'], OSSS)
+        ff_top_selection = BuildCutString(ff_top_wt, sel, categories['jetfake_estimate'], OSSS)
+        mc_sel = f"({sel}) && (genPartFlav_2 != 0)" if sel and sel != "(1)" else "(genPartFlav_2 != 0)"
+        estimates = []
+        for name, wt_ff, ff_sel in (('qcd', ff_qcd_wt, ff_QCD_selection), ('wj', ff_W_wt, ff_W_selection), ('top', ff_top_wt, ff_top_selection)):
+            sub_node = GetSubtractNode(ana, '', plot, plot_unmodified, wt_ff+sub_wt, mc_sel, 'jetfake_estimate', categories, categories_unmodified, method, qcd_factor, get_os, samples_dict, gen_sels_dict, includeW=True)
+            data_node = ana.SummedFactory(f'data_AR_{name}FF', samples_dict['data_samples'], plot_unmodified, ff_sel)
+            estimates.append(Analysis.SubtractNode(f'{name}_jetfakes'+add_name, data_node, sub_node))
+        ana.nodes[nodename].AddNode(Analysis.FF_Node("JetFakes"+add_name, *estimates, frac_QCD, frac_W, frac_top, flatten_y=flatten_y))
 
 
 def GenerateQCD(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={}, systematic='', plot='', plot_unmodified='', wt='', sel='', cat_name='', categories={}, categories_unmodified={}, method=1, qcd_factor=1.0, get_os=True,w_shift=None):

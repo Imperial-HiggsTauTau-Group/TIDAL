@@ -8,6 +8,7 @@
 # 5. Basic method using MC samples && SS method for QCD estimation but, relaxed isolation
 
 import argparse
+import os
 from collections import OrderedDict
 from prettytable import PrettyTable
 import copy
@@ -150,7 +151,7 @@ if args.channel not in available_channels:
     raise ValueError(
         "Invalid channel. Please choose from: {}".format(available_channels)
     )
-available_methods = ["1", "2", "3", "4", "5", "6", "7"]
+available_methods = ["1", "2", "3", "4", "5", "6", "7", "8"]  # 8: ML (BDT) fake factors (tt, mt, et)
 if args.method not in available_methods:
     raise ValueError("Invalid method. Please choose from: {}".format(available_methods))
 
@@ -861,6 +862,23 @@ if args.era in available_eras:
             'ST_tW_top_LNu2Q',
             'ST_tW_antitop_LNu2Q',
         ]
+        if args.era in ["Run3_2024", "Run3_2025"]:
+            # NLO powheg diboson by decay in place of the inclusive LO WW/WZ/ZZ, plus gg -> ZZ (MCFM LO).
+            vv_samples = [s for s in vv_samples if s not in ('WW', 'WZ', 'ZZ')] + [
+                'WZto3LNu', 'WZto2L2Q', 'WZtoLNu2Q', 'WZtoL3Nu',
+                'WWto2L2Nu', 'WWtoLNu2Q',
+                'ZZto4L', 'ZZto2L2Nu', 'ZZto2L2Q',
+                'GluGluToContinto2Zto4E', 'GluGluToContinto2Zto4Mu', 'GluGluToContinto2Zto4Tau',
+                'GluGluToContinto2Zto2E2Mu', 'GluGluToContinto2Zto2E2Tau', 'GluGluToContinto2Zto2Mu2Tau',
+                'GluGluToContinto2Zto2E2Nu', 'GluGluToContinto2Zto2Mu2Nu',
+            ]
+            # a gg -> ZZ sample with no selected event in this channel has no ntuple at all: leave it out (with a warning)
+            # rather than fail later with a KeyError
+            no_ntuple = [s for s in vv_samples if s.startswith('GluGluToContinto2Z')
+                         and not os.path.exists(f"{args.input_folder}/{args.era}/{args.channel}/{s}/nominal/merged.root")]
+            if no_ntuple:
+                print(f"WARNING: no ntuple (no selected events) for {no_ntuple}; left out of VV")
+                vv_samples = [s for s in vv_samples if s not in no_ntuple]
         wjets_samples = [
             'WtoENu_madgraphMLM',
             'WtoMuNu_madgraphMLM',
@@ -1092,7 +1110,7 @@ def RunPlotting(
     doVVJ = True if "VVJ" not in nodes_to_skip else False
 
 
-    if method in [3,4,6,7]: # jet fake estimate so don't include other MC jet fakes:
+    if method in [3,4,6,7,8]: # jet fake estimate so don't include other MC jet fakes:
         doTTJ = False
         doZJ = False
         doVVJ = False
@@ -1205,7 +1223,7 @@ def RunPlotting(
             qcd_factor=qcd_factor,
             get_os=not args.do_ss,
         )
-    elif "JetFakes" not in nodes_to_skip and method in [3,4,6,7]:  # Jet Fakes
+    elif "JetFakes" not in nodes_to_skip and method in [3,4,6,7,8]:  # Jet Fakes
         if method == 6 and "BDT_pred_score,aco" in args.var:
             print("WARNING: For CP datacards with variable names matching: `BDT_pred_score,aco*`, jet fake fractions are computed per BDT bin")
             flatten_y = True
@@ -1228,7 +1246,8 @@ def RunPlotting(
             method=method,
             qcd_factor=qcd_factor,
             get_os=not args.do_ss,
-            flatten_y = flatten_y
+            flatten_y = flatten_y,
+            channel=args.channel
             )
 
     if "signal" not in nodes_to_skip:

@@ -151,3 +151,72 @@ ZZ:
   filter_efficiency: 1.0
   xs: 19.431
 lumi: 109820
+# NLO powheg diboson by decay and gg -> ZZ (copied from HiggsDNA scripts/ditau/config/Run3_2024/params.yaml)
+GluGluToContinto2Zto2E2Mu:
+  eff: 1589361
+  filter_efficiency: 1.0
+  xs: 0.01045665
+GluGluToContinto2Zto2E2Nu:
+  eff: 1098233
+  filter_efficiency: 1.0
+  xs: 0.0398601
+GluGluToContinto2Zto2E2Tau:
+  eff: 1589258
+  filter_efficiency: 1.0
+  xs: 0.01067382
+GluGluToContinto2Zto2Mu2Nu:
+  eff: 1095387
+  filter_efficiency: 1.0
+  xs: 0.0398601
+GluGluToContinto2Zto2Mu2Tau:
+  eff: 1599113
+  filter_efficiency: 1.0
+  xs: 0.01067382
+GluGluToContinto2Zto4E:
+  eff: 3199941
+  filter_efficiency: 1.0
+  xs: 0.0052326
+GluGluToContinto2Zto4Mu:
+  eff: 3196581
+  filter_efficiency: 1.0
+  xs: 0.00520182
+GluGluToContinto2Zto4Tau:
+  eff: 3196664
+  filter_efficiency: 1.0
+  xs: 0.00520182
+WWto2L2Nu:
+  eff: 119960690
+  filter_efficiency: 1.0
+  xs: 12.70962
+WWtoLNu2Q:
+  eff: 137849950
+  filter_efficiency: 1.0
+  xs: 52.75732
+WZto2L2Q:
+  eff: 117913890
+  filter_efficiency: 1.0
+  xs: 8.014512
+WZto3LNu:
+  eff: 123843981
+  filter_efficiency: 1.0
+  xs: 5.214516
+WZtoL3Nu:
+  eff: 4997822
+  filter_efficiency: 1.0
+  xs: 3.258543
+WZtoLNu2Q:
+  eff: 71920596
+  filter_efficiency: 1.0
+  xs: 16.80633
+ZZto2L2Nu:
+  eff: 94158062
+  filter_efficiency: 1.0
+  xs: 1.086674
+ZZto2L2Q:
+  eff: 85300260
+  filter_efficiency: 1.0
+  xs: 7.154552000000001
+ZZto4L:
+  eff: 117158690
+  filter_efficiency: 1.0
+  xs: 1.46506
