@@ -159,6 +159,15 @@ class HTT_Histogram:
                                     "Other Genuine $\\tau$": {"nodes": ["ZTT", "TTT", "VVT"], "color": "yellow"},
                                     "SM Higgs": {"nodes": ["qqH_sm_htt125","ggH_sm_prod_sm_htt125","WH_sm_htt125","ZH_sm_htt125"], "color": "darkblue"}
                                 }
+            else:  # methods 1, 2, 5: QCD from same-sign data, jet fakes of W/tt/VV/Z from MC (as in mt)
+                self.backgrounds = {
+                                    "QCD": {"nodes": ["QCD"], "color": "pink"},
+                                    "Electroweak": {"nodes": ["VVJ", "W", "VVT"], "color": "red"},
+                                    "$t\\bar{t}$": {"nodes": ["TTJ", "TTT"], "color": "violet"},
+                                    "Z$\\to\\ell\\ell$": {"nodes": ["ZL", "ZJ"], "color": "lightblue"},
+                                    "Z$\\to\\tau\\tau$": {"nodes": ["ZTT"], "color": "yellow"},
+                                    "SM Higgs": {"nodes": ["qqH_sm_htt125","ggH_sm_prod_sm_htt125","WH_sm_htt125","ZH_sm_htt125"], "color": "darkblue"}
+                                }
             self.lep1 = "\\tau_1"
             self.lep2 = "\\tau_2"
         elif self.channel == "mt":
@@ -250,7 +259,7 @@ class HTT_Histogram:
         elif self.era == 'earlyrun3':
             self.lumi = 62.41
         elif self.era == 'Run3_2024':
-            self.lumi = 109.08
+            self.lumi = 109.82  # label only: the normalisation uses lumi from the params file (109820/pb)
         elif self.era == 'Run3_2025':
             self.lumi = 110.58
         elif self.era == 'laterun3':

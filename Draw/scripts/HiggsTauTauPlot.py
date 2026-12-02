@@ -8,6 +8,7 @@
 # 5. Basic method using MC samples && SS method for QCD estimation but, relaxed isolation
 
 import argparse
+import os
 from collections import OrderedDict
 from prettytable import PrettyTable
 import copy
@@ -53,6 +54,7 @@ parser.add_argument("--input_folder", type=str, help="Input folder")
 parser.add_argument("--output_folder", default="output", help="Output folder")
 parser.add_argument("--channel", default="mm", help="Channel to run on")
 parser.add_argument("--era", default="2016", help="Era to run on")
+parser.add_argument("--id_vsjet_wp", default="7", help="Tau ID vs jet working point (PNet for Run3_2024+: 5 = Medium, 6 = Tight, 7 = VTight)")
 parser.add_argument("--method", default=1, help="Method to run on")
 parser.add_argument("--category", default="inclusive", help="Category to run on")
 parser.add_argument("--var", type=str, help="Variable to plot")
@@ -186,7 +188,7 @@ available_eras = [
 early_run_3 = ["Run3_2022", "Run3_2022EE", "Run3_2023", "Run3_2023BPix"]
 
 algo_VSjet = 'DeepTau2018v2p5' if args.era in early_run_3 else 'PNet'  # Need to investigate if PNet also optimal for Early Run 3.
-wp_VSjet = '7'  # VTight
+wp_VSjet = args.id_vsjet_wp  # default '7' = VTight
 
 # —————————————————————————————————————————————————————————————————————————————
 # REMOVE ONCE HAGOP DERIVES PNET SFs
@@ -394,12 +396,16 @@ elif args.channel == "mt":
     categories["DM11_tau_cp"] = f"decayModePNet_2 == 11 && hasRefitSV_2"
     # all CP tau decay-mode selections, DM 11 included (unlike cp_inclusive, no lepton IP significance cut)
     categories["tau_cp_inclusive"] = "(" + " || ".join(f"({categories[f'DM{dm}_tau_cp']})" for dm in (0, 1, 2, 10, 11)) + ")"
+    # PNet DM only, without the CP selections (IP significance, HPS DM 1, pi0 energy split, refitted SV)
+    for dm in (0, 1, 2, 10, 11):
+        categories[f"DM{dm}_tau"] = f"decayModePNet_2 == {dm}"
+    categories["tau_inclusive"] = "(" + " || ".join(f"({categories[f'DM{dm}_tau']})" for dm in (0, 1, 2, 10, 11)) + ")"
 
     # HPS DM separate categories (inclusive)
-    categories["DM0_tau"] = "decayMode_2 == 0"
-    categories["DM1_tau"] = "decayMode_2==1"
-    categories["DM10_tau"] = "decayMode_2==10"
-    categories["DM11_tau"] = "decayMode_2==11"
+    categories["DM0_tau_HPS"] = "decayMode_2 == 0"
+    categories["DM1_tau_HPS"] = "decayMode_2==1"
+    categories["DM10_tau_HPS"] = "decayMode_2==10"
+    categories["DM11_tau_HPS"] = "decayMode_2==11"
 
     # CP measurement categories
     categories["sel_mupi"] = f"ip_LengthSig_1>1.0 && decayModePNet_2 == 0 && ip_LengthSig_2 >= {cut_IPsig}"
@@ -448,10 +454,10 @@ elif args.channel == "et":
     categories["tau_cp_inclusive"] = "(" + " || ".join(f"({categories[f'DM{dm}_tau_cp']})" for dm in (0, 1, 2, 10, 11)) + ")"
 
     # HPS DM separate categories (inclusive)
-    categories["DM0_tau"] = "decayMode_2 == 0"
-    categories["DM1_tau"] = "decayMode_2==1"
-    categories["DM10_tau"] = "decayMode_2==10"
-    categories["DM11_tau"] = "decayMode_2==11"
+    categories["DM0_tau_HPS"] = "decayMode_2 == 0"
+    categories["DM1_tau_HPS"] = "decayMode_2==1"
+    categories["DM10_tau_HPS"] = "decayMode_2==10"
+    categories["DM11_tau_HPS"] = "decayMode_2==11"
 
     # CP measurement categories
     categories["sel_epi"] = f"ip_LengthSig_1>1.0 && decayModePNet_2 == 0 && ip_LengthSig_2 >= {cut_IPsig}"
@@ -847,6 +853,13 @@ if args.era in available_eras:
                 'GluGluToContinto2Zto2E2Mu', 'GluGluToContinto2Zto2E2Tau', 'GluGluToContinto2Zto2Mu2Tau',
                 'GluGluToContinto2Zto2E2Nu', 'GluGluToContinto2Zto2Mu2Nu',
             ]
+            # a gg -> ZZ sample with no selected event in this channel has no ntuple at all: leave it out (with a warning)
+            # rather than fail later with a KeyError
+            no_ntuple = [s for s in vv_samples if s.startswith('GluGluToContinto2Z')
+                         and not os.path.exists(f"{args.input_folder}/{args.era}/{args.channel}/{s}/nominal/merged.root")]
+            if no_ntuple:
+                print(f"WARNING: no ntuple (no selected events) for {no_ntuple}; left out of VV")
+                vv_samples = [s for s in vv_samples if s not in no_ntuple]
         wjets_samples = [
             'WtoENu_madgraphMLM',
             'WtoMuNu_madgraphMLM',

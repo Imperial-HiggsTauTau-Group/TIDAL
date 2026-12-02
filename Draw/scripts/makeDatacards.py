@@ -62,8 +62,8 @@ queue
 """
     if run_systematics and channel in ["et", "mt"]:
         print("ASSIGNING EXTRA RUNTIME AND MEMORY (et/mt with systematics)")
-        condor_template = condor_template.replace("request_cpus = 1", "request_cpus = 3")
-        condor_template = condor_template.replace("request_memory = 8000", "request_memory = 12000")
+        # one core and 4 GB: these jobs use < 1 cpu and < 1 GB (2024 SF templates); only the runtime needs raising
+        condor_template = condor_template.replace("request_memory = 8000", "request_memory = 4000")
         if era in ['Run3_2022EE']:
             condor_template = condor_template.replace("+MaxRuntime = 10500", "+MaxRuntime = 100000")
         else:
@@ -105,6 +105,7 @@ def create_shell_script(
     use_filtered_DY=False,
     nodename="",
     stats_check=False,
+    id_vsjet_wp="",
 ):
     shell_script = f"""
 #!/bin/bash
@@ -132,7 +133,8 @@ python3 Draw/scripts/HiggsTauTauPlot.py \\
             for syst in systematics_to_run:
                 shell_script += f" \\\n--{syst}"
     if set_alias:
-        shell_script += f" \\\n--set_alias='{set_alias}'"
+        for one_alias in (set_alias if isinstance(set_alias, list) else [set_alias]):
+            shell_script += f" \\\n--set_alias='{one_alias}'"
     if aiso:
         shell_script += " \\\n--do_aiso"
     if same_sign:
@@ -151,6 +153,8 @@ python3 Draw/scripts/HiggsTauTauPlot.py \\
         shell_script += f" \\\n--nodename {nodename}"
     if stats_check:
         shell_script += " \\\n--stats-check"
+    if id_vsjet_wp:
+        shell_script += f" \\\n--id_vsjet_wp {id_vsjet_wp}"
 
     with open(script_path, "w") as script_file:
         print(shell_script)
@@ -308,14 +312,14 @@ if __name__ == "__main__":
                     if use_filtered_DY:
                         print("WARNING: To use filtered DY, different parameters will be sourced (automatically)")
                         parameter_file = f"{parameter_path}/{era}/params_DYfiltered.yaml"
-                    if set_alias and set_alias in available_aliases:
-                        set_alias = available_aliases[set_alias]
+                    # set_alias: one alias name or a list of names (each becomes its own --set_alias)
+                    alias_names = set_alias if isinstance(set_alias, list) else ([set_alias] if set_alias else [])
+                    set_alias = [available_aliases.get(a, a) for a in alias_names]
 
                     for cat in category:
-                        if set_alias:
-                            alias = set_alias.replace("category", cat)
-                        else:
-                            alias = None
+                        alias = [a.replace("category", cat) for a in set_alias] or None
+                        if alias and len(alias) == 1:
+                            alias = alias[0]
                         for additional_selection in additional_selections:
                             for variable in variables:
                                 variable = settings["variable_definitions"][variable]
@@ -382,6 +386,7 @@ if __name__ == "__main__":
                                     use_filtered_DY=use_filtered_DY,
                                     nodename=nodename,
                                     stats_check=stats_check,
+                                    id_vsjet_wp=str(setting.get("id_vsjet_wp", "")),
                                 )
 
                                 submit_file = os.path.join(
