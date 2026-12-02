@@ -449,7 +449,8 @@ def GenerateFakes(ana, nodename, add_name='', samples_dict={}, gen_sels_dict={},
         single_fakes = Analysis.SummedNode('JetFakes_R1_plus_R2'+add_name)
         single_fakes.AddNode(terms['R1'])
         single_fakes.AddNode(terms['R2'])
-        ana.nodes[nodename].AddNode(Analysis.SubtractNode('JetFakes'+add_name, single_fakes, terms['R3']))
+        # bins where the estimate comes out negative (low statistics) are set to zero
+        ana.nodes[nodename].AddNode(Analysis.NonNegativeSubtractNode('JetFakes'+add_name, single_fakes, terms['R3']))
 
     if method == 6: # lt fake factor method
         

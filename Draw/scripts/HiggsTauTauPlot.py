@@ -106,6 +106,7 @@ for systematic, description in systematic_options:
 parser.add_argument("--LO_DY", action="store_true", help="Use LO")
 parser.add_argument("--NLO_DY", action="store_true", help="Use NLO DY")
 parser.add_argument("--use_filtered_DY", action="store_true", help="Include filtered DY")
+parser.add_argument("--no_ltt_higgs", action="store_true", help="mtt/ett: leave out the SM Higgs (ggH, VBF, WH, ZH; H -> tautau, Filtered samples, TauSpinner SM weight), which is otherwise part of the prediction")
 parser.add_argument("--vv_nlo", action="store_true", help="Run3_2024: NLO diboson samples by decay (+ gg -> ZZ) instead of the inclusive LO WW/WZ/ZZ")
 parser.add_argument("--sel", type=str, help="Additional Selection to apply", default="")
 parser.add_argument(
@@ -955,6 +956,18 @@ if args.era in available_eras:
             # ],
         }
 
+    elif args.channel in ["mtt", "ett"] and not args.no_ltt_higgs:
+        # SM Higgs, counted in total_bkg: VH with W/Z -> l and H -> tau_h tau_h gives the l + tau_h tau_h final
+        # state; ggH / VBF only enter with a non-prompt or misidentified lepton
+        signal_samples = {
+            "ggH_sm_prod_sm_htt*": "GluGluHTo2Tau_UncorrelatedDecay_SM_Filtered_ProdAndDecay",
+            "qqH_sm_htt*": "VBFHToTauTau_UncorrelatedDecay_Filtered",
+            "WH_sm_htt*": [
+                "WplusHToTauTau_UncorrelatedDecay_Filtered",
+                "WminusHToTauTau_UncorrelatedDecay_Filtered",
+            ],
+            "ZH_sm_htt*": "ZHToTauTau_UncorrelatedDecay_Filtered",
+        }
     else:
         signal_samples = {}
 

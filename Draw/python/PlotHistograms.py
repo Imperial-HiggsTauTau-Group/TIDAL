@@ -214,7 +214,8 @@ class HTT_Histogram:
             self.backgrounds = {
                                 ("Jet$\\to\\tau_h$ (MC)" if self.method == 9 else "Jet$\\to\\tau_h$"): {"nodes": ["ZJ", "TTJ", "VVJ", "W"] if self.method == 9 else ["JetFakes"], "color": "green"},
                                 "$\\ell\\to\\tau_h$": {"nodes": ["ZL", "TTL", "VVL"], "color": "lightblue"},
-                                "Other genuine $\\tau_h\\tau_h$": {"nodes": ["ZTT", "TTT", "VVT"], "color": "yellow"},
+                                # other genuine includes the SM Higgs (absent with --no_ltt_higgs or in older datacards)
+                                "Other genuine $\\tau_h\\tau_h$": {"nodes": ["ZTT", "TTT", "VVT", "ggH_sm_prod_sm_htt125", "qqH_sm_htt125", "WH_sm_htt125", "ZH_sm_htt125"], "color": "yellow"},
                                 "WZ": {"nodes": ["WZT"], "color": "red"},
                             }
             self.lep1 = "\\tau_1"
@@ -350,10 +351,16 @@ class HTT_Histogram:
 
         self.total_background = {"counts": bkg_counts, "error_up": self.total_bkg_error_up, "error_down": self.total_bkg_error_down, "pc_error_up": self.total_bkg_error_pce_up, "pc_error_down": self.total_bkg_error_pce_down}
 
+        if self.channel in ["mtt", "ett", "ltt"]:
+            # groups or nodes missing from the file (SM Higgs with --no_ltt_higgs / older datacards) are skipped
+            self.backgrounds = {k: v for k, v in self.backgrounds.items()
+                                if any(f"{self.category}/{n}" in self.file for n in v["nodes"])}
         for bkg, info in self.backgrounds.items():
             bkg_counts = np.zeros(len(self.bin_centers))
             bkg_sq_errors = np.zeros(len(self.bin_centers))
             for contribution in info["nodes"]:
+                if self.channel in ["mtt", "ett", "ltt"] and f"{self.category}/{contribution}" not in self.file:
+                    continue
                 counts, errors = self.get_counts_errors(contribution)
                 bkg_counts += counts
                 bkg_sq_errors += errors**2

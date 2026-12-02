@@ -322,6 +322,18 @@ class SubtractNode(BaseNode):
     def AddRequests(self, manifest):
         for node in self.SubNodes():
             node.AddRequests(manifest)
+
+
+class NonNegativeSubtractNode(SubtractNode):
+    """initial - subtract with negative bins (under/overflow included) set to zero; the bin errors are kept.
+    For data-driven estimates that cannot be negative (e.g. the mtt/ett jet fakes, method 8)."""
+
+    def RunSelf(self):
+        h = (self.initial_node.shape - self.subtract_node.shape).hist.Clone()
+        for i in range(h.GetNcells()):
+            if h.GetBinContent(i) < 0:
+                h.SetBinContent(i, 0.)
+        self.shape = Shape(h)
             
 class FF_Node(BaseNode):
     def __init__(self, name, QCD_node, W_node, Top_node, QCD_frac, W_frac, Top_frac, flatten_y=False):
